@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Carousel Boutique | Notas y Ventas</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Parisienne&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root{
+      --rose-baby:#ffd8e6;
+      --rose:#d98aa8;
+      --rose-deep:#8b5e7e;
+      --sky-baby:#dff3ff;
+      --sky:#8db8d8;
+      --butter-baby:#fff1bb;
+      --butter:#d7b86b;
+      --mint-baby:#dff6df;
+      --mint:#85b98a;
+      --cream:#fffaf1;
+      --paper:#fffdf8;
+      --ink:#5b4150;
+      --soft:#c69cb0;
+      --line:#f1d8e2;
+      --danger:#d87093;
+      --shadow:0 10px 24px rgba(139,94,126,.13);
+      --inset:inset 0 1px 0 rgba(255,255,255,.92);
+    }
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+    html{scroll-behavior:smooth;}
+    body{
+      font-family:'Quicksand',system-ui,sans-serif;
+      color:var(--ink);
+      padding:10px;
+      min-height:100vh;
+      background:
+        radial-gradient(circle at 18px 18px, rgba(217,138,168,.18) 2px, transparent 2.5px),
+        radial-gradient(circle at 58px 58px, rgba(141,184,216,.15) 2px, transparent 2.5px),
+        linear-gradient(90deg, rgba(255,216,230,.35) 1px, transparent 1px),
+        linear-gradient(0deg, rgba(223,246,223,.35) 1px, transparent 1px),
+        var(--cream);
+      background-size:76px 76px,76px 76px,34px 34px,34px 34px,auto;
+    }
+    button,input,select,textarea{font-family:'Quicksand',system-ui,sans-serif;}
+    button{cursor:pointer;border:none;user-select:none;touch-action:manipulation;}
+    button:focus,input:focus,select:focus,textarea:focus{outline:none;}
+    .app{max-width:1100px;margin:0 auto;}
+    .hero{
+      background:var(--paper);
+      border:2px solid rgba(255,216,230,.85);
+      border-radius:32px;
+      padding:16px 14px;
+      margin-bottom:12px;
+      box-shadow:var(--shadow),var(--inset);
+      position:relative;
+      overflow:hidden;
+    }
+    .hero:before{
+      content:"";
+      position:absolute;inset:8px;
+      border-radius:26px;
+      border:1px dashed rgba(216,138,168,.45);
+      pointer-events:none;
+    }
+    .hero:after{
+      content:"🎠";
+      position:absolute;
+      right:16px;top:10px;
+      font-size:44px;
+      filter:drop-shadow(0 6px 8px rgba(139,94,126,.18));
+      opacity:.88;
+    }
+    .brand-small{font-family:'Parisienne',cursive;color:var(--rose);font-size:1.45rem;line-height:1;}
+    .title{font-family:'DM Serif Display',serif;font-size:1.75rem;color:var(--rose-deep);letter-spacing:.4px;line-height:1.05;padding-right:56px;}
+    .subtitle{font-size:.82rem;color:var(--soft);margin-top:5px;max-width:720px;}
+    .tabs{
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:8px;
+      position:sticky;top:0;z-index:100;
+      background:rgba(255,250,241,.94);
+      backdrop-filter:blur(8px);
+      padding:8px 0 10px;
+      margin-bottom:12px;
+    }
+    .tab-btn{
+      min-height:52px;
+      border-radius:22px;
+      padding:8px 5px;
+      font-weight:800;
+      font-size:.72rem;
+      color:var(--rose-deep);
+      border:2px solid rgba(244,220,230,.95);
+      background:var(--paper);
+      box-shadow:0 6px 0 #e8c8d5,0 10px 16px rgba(139,94,126,.13),var(--inset);
+      display:flex;align-items:center;justify-content:center;text-align:center;
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+      transition:transform .12s, box-shadow .12s;
+    }
+    .tab-btn:nth-child(1){background:var(--rose-baby);}
+    .tab-btn:nth-child(2){background:var(--butter-baby);}
+    .tab-btn:nth-child(3){background:var(--mint-baby);}
+    .tab-btn:nth-child(4){background:var(--sky-baby);}
+    .tab-btn.active{transform:translateY(3px);box-shadow:0 3px 0 #d6b3c2,0 6px 12px rgba(139,94,126,.13),var(--inset);border-color:rgba(216,138,168,.55);}
+    .tab-btn:active{transform:translateY(5px);box-shadow:0 1px 0 #d6b3c2,0 4px 8px rgba(139,94,126,.12),var(--inset);}
+    .panel{display:none;background:var(--paper);border:2px solid rgba(255,216,230,.75);border-radius:30px;padding:14px;box-shadow:var(--shadow),var(--inset);position:relative;overflow:hidden;}
+    .panel:before{content:"";position:absolute;inset:9px;border-radius:24px;border:1px dashed rgba(216,138,168,.26);pointer-events:none;}
+    .panel.active-panel{display:block;}
+    h2,h3{font-family:'DM Serif Display',serif;color:var(--rose-deep);font-weight:400;letter-spacing:.2px;}
+    .section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;position:relative;z-index:1;}
+    .primary-btn,.soft-btn,.danger-btn,.ok-btn,.mini-btn{
+      border-radius:999px;font-weight:800;box-shadow:0 5px 0 rgba(139,94,126,.22),0 9px 14px rgba(139,94,126,.12),var(--inset);transition:.12s;padding:10px 14px;color:var(--rose-deep);
+    }
+    .primary-btn{background:var(--rose-baby);border:2px solid rgba(216,138,168,.35);}
+    .soft-btn{background:var(--sky-baby);border:2px solid rgba(141,184,216,.35);}
+    .ok-btn{background:var(--mint-baby);border:2px solid rgba(133,185,138,.35);color:#4f8157;}
+    .danger-btn{background:#ffe0e8;border:2px solid rgba(216,112,147,.25);color:#b85878;}
+    .mini-btn{font-size:.75rem;padding:7px 10px;background:var(--butter-baby);border:2px solid rgba(215,184,107,.25);}
+    .primary-btn:active,.soft-btn:active,.danger-btn:active,.ok-btn:active,.mini-btn:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(139,94,126,.22),0 4px 8px rgba(139,94,126,.10),var(--inset);}
+    .form-card{position:relative;z-index:1;background:#fffefb;border:1px solid var(--line);border-radius:26px;padding:12px;margin-top:12px;box-shadow:0 5px 16px rgba(139,94,126,.07);}
+    .hidden{display:none!important;}
+    .grid{display:grid;grid-template-columns:1fr;gap:11px;}
+    .form-group label{display:block;font-weight:800;color:var(--rose-deep);font-size:.84rem;margin:0 0 5px 4px;}
+    input,select,textarea{
+      width:100%;border:2px solid #f3dce5;border-radius:20px;padding:12px;background:#fff;color:var(--ink);font-size:.95rem;box-shadow:inset 0 2px 5px rgba(139,94,126,.04);
+    }
+    input:focus,select:focus,textarea:focus{border-color:var(--rose);box-shadow:0 0 0 3px rgba(255,216,230,.58),inset 0 2px 5px rgba(139,94,126,.04);}
+    .place-other{margin-top:8px;}
+    .product-row{display:grid;grid-template-columns:1fr 72px 90px 38px;gap:6px;align-items:end;margin-bottom:8px;background:#fffafc;border:1px dashed #f0d2de;border-radius:20px;padding:8px;}
+    .product-row input{padding:9px;border-radius:15px;font-size:.86rem;}
+    .remove-product{height:38px;width:38px;border-radius:50%;background:#ffe0e8;color:#b85878;font-weight:900;}
+    .total-box{background:var(--butter-baby);border:2px dashed rgba(215,184,107,.6);border-radius:24px;padding:14px;text-align:right;font-weight:900;color:#7d6540;font-size:1.25rem;margin:10px 0;}
+    .status-toggle{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+    .status-option{padding:10px;border-radius:20px;text-align:center;font-weight:900;border:2px solid #f0d2de;background:#fff;cursor:pointer;}
+    .status-option.active[data-status="pendiente"]{background:var(--butter-baby);border-color:#e0c06f;color:#80663b;}
+    .status-option.active[data-status="confirmado"]{background:var(--sky-baby);border-color:#8db8d8;color:#4f7290;}
+    .note-card{position:relative;background:#fff;border:1px solid #f0dce4;border-radius:24px;padding:12px;margin-bottom:11px;box-shadow:0 5px 14px rgba(139,94,126,.08);overflow:hidden;}
+    .note-card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:7px;background:var(--butter);}
+    .note-card.entregado:before{background:var(--mint);}
+    .note-card.cancelado:before{background:var(--danger);}
+    .note-card.confirmado:before{background:var(--sky);}
+    .note-main{padding-left:4px;cursor:pointer;}
+    .note-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap;}
+    .note-number{background:var(--rose-baby);color:var(--rose-deep);padding:3px 9px;border-radius:999px;font-size:.78rem;font-weight:900;display:inline-block;}
+    .client-name{font-weight:900;color:var(--ink);font-size:1rem;margin-top:5px;}
+    .note-meta{font-size:.8rem;color:#9d788c;margin-top:4px;line-height:1.45;}
+    .note-total{font-weight:900;color:var(--rose-deep);font-size:1.05rem;}
+    .badge{display:inline-flex;align-items:center;border-radius:999px;padding:4px 9px;font-size:.72rem;font-weight:900;margin-top:5px;}
+    .badge.pendiente{background:var(--butter-baby);color:#80663b;}
+    .badge.confirmado{background:var(--sky-baby);color:#4f7290;}
+    .badge.entregado{background:var(--mint-baby);color:#4f8157;}
+    .badge.cancelado{background:#ffe0e8;color:#b85878;}
+    .note-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;}
+    .details{display:none;margin-top:10px;background:#fffafc;border-radius:18px;padding:10px;border:1px dashed #f0d2de;}
+    .details.open{display:block;}
+    .items-table{width:100%;border-collapse:collapse;font-size:.82rem;margin:6px 0;}
+    .items-table th,.items-table td{padding:7px 4px;border-bottom:1px dotted #edd3dd;text-align:left;vertical-align:top;}
+    .items-table th{color:var(--rose-deep);}
+    .right{text-align:right!important;}
+    .date-group{margin-bottom:16px;position:relative;z-index:1;}
+    .date-title{background:var(--rose-baby);border:2px solid rgba(216,138,168,.28);border-radius:20px;padding:10px 12px;margin:8px 0 10px;font-weight:900;color:var(--rose-deep);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;box-shadow:0 4px 12px rgba(139,94,126,.08);}
+    .date-title:nth-child(4n+1){background:var(--sky-baby);}
+    .day-summary{font-size:.8rem;color:#7b6170;}
+    .stats-grid{display:grid;grid-template-columns:1fr;gap:12px;position:relative;z-index:1;}
+    .stat-card{background:#fff;border-radius:26px;padding:15px;border:1px solid #f0dce4;box-shadow:0 5px 14px rgba(139,94,126,.08);}
+    .stat-card:nth-child(1){background:var(--rose-baby);} .stat-card:nth-child(2){background:var(--sky-baby);} .stat-card:nth-child(3){background:var(--mint-baby);}
+    .stat-big{font-family:'DM Serif Display',serif;font-size:1.8rem;color:var(--rose-deep);}
+    .stat-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;}
+    .stat-chip{background:rgba(255,255,255,.8);border-radius:18px;padding:10px;text-align:center;}
+    .stat-label{font-size:.72rem;color:#8d7180;font-weight:800;}
+    .stat-value{font-size:1.1rem;font-weight:900;color:var(--ink);}
+    .calendar-wrap{position:relative;z-index:1;}
+    .calendar-controls{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;}
+    .calendar-title{font-family:'DM Serif Display',serif;color:var(--rose-deep);font-size:1.35rem;text-align:center;}
+    .calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;}
+    .weekday{text-align:center;font-size:.72rem;font-weight:900;color:#9d788c;padding:6px 0;}
+    .day-cell{
+      height:80px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      background:#fff;
+      border:1px solid #f0dce4;
+      border-radius:16px;
+      padding:4px;
+      font-size:.78rem;
+      box-shadow:0 3px 9px rgba(139,94,126,.05);
+      cursor:pointer;
+      position:relative;
+      text-align:center;
+      overflow:hidden;
+      transition: all .15s ease;
+    }
+    .day-cell:hover{background:#fcf5f8;transform:scale(1.02);}
+    .day-cell.other{opacity:.35;}
+    .day-cell.today{border:2px solid var(--rose);}
+    .day-cell.selected{
+      border:3px solid var(--rose-deep);
+      background:var(--rose-baby);
+      box-shadow:0 0 0 4px rgba(139,94,126,.15);
+    }
+    .day-num{font-weight:900;color:var(--rose-deep);font-size:.95rem;line-height:1.2;}
+    .day-count{
+      margin-top:2px;
+      background:var(--butter-baby);
+      border-radius:999px;
+      padding:1px 6px;
+      font-size:.65rem;
+      font-weight:900;
+      display:inline-block;
+      white-space:nowrap;
+    }
+    .day-money{
+      display:block;
+      color:#4f8157;
+      font-weight:900;
+      font-size:.65rem;
+      margin-top:1px;
+      white-space:nowrap;
+    }
+    .selected-date-box{margin-top:12px;background:#fff;border:1px solid #f0dce4;border-radius:24px;padding:12px;box-shadow:0 5px 14px rgba(139,94,126,.08);}
+    .empty{position:relative;z-index:1;text-align:center;padding:24px;color:#b78fa3;background:#fffafc;border-radius:24px;border:1px dashed #f0d2de;}
+    .modal{display:none;position:fixed;inset:0;background:rgba(61,43,53,.55);z-index:1000;align-items:center;justify-content:center;padding:14px;}
+    .modal.show{display:flex;}
+    .modal-card{max-width:520px;width:100%;max-height:90vh;overflow:auto;background:var(--paper);border-radius:30px;padding:16px;border:2px solid rgba(255,216,230,.8);box-shadow:0 18px 50px rgba(0,0,0,.18);}
+
+    .ticket-tools{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px;}
+    .ticket-tools .mini-action{font-size:.74rem;padding:8px 7px;}
+    .share-note-wrap{position:fixed;left:-99999px;top:0;width:420px;background:#fffdf8;padding:0;z-index:-1;}
+    .pretty-note{
+      width:420px;background:#fffdf8;color:#5b4150;border-radius:28px;padding:22px 20px;border:3px solid #ffd8e6;position:relative;overflow:hidden;
+      font-family:'Quicksand',system-ui,sans-serif;box-shadow:0 18px 42px rgba(139,94,126,.18);
+    }
+    .pretty-note:before{content:"";position:absolute;inset:10px;border:2px dashed rgba(216,138,168,.35);border-radius:22px;pointer-events:none;}
+    .pretty-note:after{content:"🎠";position:absolute;right:20px;top:16px;font-size:42px;opacity:.22;}
+    .pretty-note .pn-brand{font-family:'Parisienne',cursive;text-align:center;font-size:34px;color:#8b5e7e;line-height:1;margin-top:3px;}
+    .pretty-note .pn-sub{text-align:center;font-size:12px;color:#b48799;font-weight:800;margin:4px 0 12px;letter-spacing:.4px;}
+    .pretty-note .pn-ribbon{display:flex;justify-content:center;margin-bottom:12px;}
+    .pretty-note .pn-number{background:#ffd8e6;border:2px solid rgba(216,138,168,.3);border-radius:999px;padding:6px 14px;font-weight:900;color:#8b5e7e;}
+    .pretty-note .pn-section{background:#fff;border:1px solid #f0dce4;border-radius:18px;padding:12px;margin:9px 0;box-shadow:0 4px 10px rgba(139,94,126,.06);}
+    .pretty-note .pn-row{display:flex;justify-content:space-between;gap:10px;font-size:13px;line-height:1.45;margin:4px 0;}
+    .pretty-note .pn-label{font-weight:900;color:#8b5e7e;}
+    .pretty-note table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px;}
+    .pretty-note th{color:#8b5e7e;border-bottom:1px dashed #e8c8d4;padding:7px 3px;text-align:left;}
+    .pretty-note td{border-bottom:1px dotted #f0dce4;padding:7px 3px;vertical-align:top;}
+    .pretty-note .pn-right{text-align:right;}
+    .pretty-note .pn-total{background:#fff1bb;border:2px dashed rgba(215,184,107,.55);border-radius:18px;padding:10px 12px;text-align:right;font-size:20px;font-weight:900;color:#7d6540;margin-top:10px;}
+    .pretty-note .pn-footer{text-align:center;color:#b48799;font-size:12px;font-weight:800;margin-top:13px;line-height:1.45;}
+    .compact-ticket{
+      width:58mm;
+      max-width:58mm;
+      background:#fff;
+      color:#000;
+      padding:2mm 2mm 1.5mm;
+      font-family:'Courier New',monospace;
+      font-size:11px;
+      line-height:1.18;
+      box-sizing:border-box;
+    }
+    .compact-ticket *{box-sizing:border-box;}
+    .ct-center{text-align:center;}
+    .ct-brand{font-weight:900;font-size:13px;letter-spacing:.2px;margin:0 0 1mm;}
+    .ct-note{font-weight:900;font-size:11px;margin:0 0 1mm;}
+    .ct-line{border-top:1px dashed #000;margin:1.2mm 0;}
+    .ct-row{margin:.5mm 0;word-break:break-word;}
+    .ct-muted{font-size:10.5px;}
+    .ct-products{width:100%;border-collapse:collapse;font-size:10.5px;line-height:1.12;margin-top:.6mm;}
+    .ct-products th,.ct-products td{padding:.8mm .5mm;text-align:left;vertical-align:top;}
+    .ct-products th{border-bottom:1px dashed #000;font-weight:900;}
+    .ct-products td{border-bottom:1px dotted #aaa;}
+    .ct-products .num{text-align:right;white-space:nowrap;}
+    .ct-total{font-weight:900;text-align:right;font-size:13px;margin:1.3mm 0 .8mm;}
+    .ct-footer{text-align:center;font-size:10.5px;margin-top:1mm;}
+    @media print{
+      @page{size:58mm auto;margin:0;}
+      html,body{width:58mm!important;background:#fff!important;margin:0!important;padding:0!important;}
+      body.printing-note{background:#fff!important;padding:0!important;}
+      body.printing-note > *:not(#printArea){display:none!important;}
+      #printArea{display:block!important;position:static!important;left:auto!important;top:auto!important;width:58mm!important;max-width:58mm!important;padding:0!important;margin:0!important;background:#fff!important;}
+      #printArea .compact-ticket{display:block!important;box-shadow:none!important;margin:0!important;border:0!important;border-radius:0!important;background:#fff!important;color:#000!important;}
+      #printArea .pretty-note{display:none!important;}
+    }
+
+    @media(min-width:760px){
+      .grid{grid-template-columns:repeat(2,1fr);}
+      .grid .full{grid-column:1/-1;}
+      .stats-grid{grid-template-columns:repeat(3,1fr);}
+      .tab-btn{font-size:.82rem;}
+      .panel{padding:18px;}
+    }
+    @media(max-width:380px){
+      .tab-btn{font-size:.62rem;padding:8px 3px;}
+      .product-row{grid-template-columns:1fr 56px 74px 34px;gap:4px;padding:6px;}
+      .product-row input{font-size:.76rem;padding:8px 6px;}
+      .remove-product{width:34px;height:34px;}
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="hero">
+    <div class="brand-small">Carousel Boutique</div>
+    <h1 class="title">Notas y ventas</h1>
+    <p class="subtitle">Pedidos, entregas, calendario e historial en un solo lugar. Guardado en la nube con Supabase.</p>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="nueva">📝 Nueva nota</button>
+    <button class="tab-btn" data-tab="pendientes">🎀 Pendientes</button>
+    <button class="tab-btn" data-tab="calendario">📅 Calendario</button>
+    <button class="tab-btn" data-tab="historial">📜 Historial</button>
+    <button class="tab-btn" data-tab="estadisticas" style="grid-column:1/-1;">📊 Estadísticas</button>
+  </nav>
+
+  <section id="nueva" class="panel active-panel">
+    <div class="section-head">
+      <h2 id="formTitle">📝 Nueva nota</h2>
+      <button class="soft-btn" id="resetFormBtn">✨ Limpiar</button>
+    </div>
+    <form id="noteForm" class="form-card">
+      <div class="grid">
+        <div class="form-group"><label>👩 Nombre de la clientita</label><input id="clientName" type="text" placeholder="Ej: Lupita" required></div>
+        <div class="form-group"><label>📱 Teléfono</label><input id="clientPhone" type="tel" inputmode="numeric" pattern="[0-9]*" placeholder="Solo números"></div>
+        <div class="form-group"><label>📅 Fecha de entrega</label><input id="deliveryDate" type="date" required></div>
+        <div class="form-group"><label>⏰ Hora de entrega</label><input id="deliveryTime" type="time" required></div>
+        <div class="form-group full"><label>📍 Lugar de entrega</label>
+          <select id="deliveryPlace">
+            <option value="Mercado Tielemans (entrada de bodega Aurrerá)">Mercado Tielemans (entrada de bodega Aurrerá)</option>
+            <option value="El centro (en la cruz)">El centro (en la cruz)</option>
+            <option value="Mercado Zona Norte">Mercado Zona Norte</option>
+            <option value="Oxxo de Tlaxcala">Oxxo de Tlaxcala</option>
+            <option value="Otro">Otro</option>
+          </select>
+          <input id="otherPlace" class="place-other hidden" type="text" placeholder="Escribe otro lugar de entrega">
+        </div>
+      </div>
+
+      <div style="margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <h3>🛍️ Productos</h3>
+        <button type="button" class="mini-btn" id="addProductBtn">➕ Agregar producto</button>
+      </div>
+      <div id="productsContainer"></div>
+      <div class="total-box">Total: $<span id="formTotal">0.00</span></div>
+
+      <div class="form-group">
+        <label>📌 Estado inicial</label>
+        <div class="status-toggle">
+          <div class="status-option active" data-status="pendiente">Pendiente</div>
+          <div class="status-option" data-status="confirmado">Confirmado</div>
+        </div>
+      </div>
+      <button type="submit" class="primary-btn" style="width:100%;margin-top:10px;">💾 Guardar nota</button>
+    </form>
+  </section>
+
+  <section id="pendientes" class="panel">
+    <div class="section-head"><h2>🎀 Pendientes</h2><span id="pendingCount" class="badge pendiente">0 pedidos</span></div>
+    <div id="pendingList"></div>
+  </section>
+
+  <section id="calendario" class="panel">
+    <div class="calendar-wrap">
+      <div class="calendar-controls">
+        <button class="mini-btn" id="prevMonthBtn">←</button>
+        <div class="calendar-title" id="calendarTitle"></div>
+        <button class="mini-btn" id="nextMonthBtn">→</button>
+      </div>
+      <div class="calendar-grid" id="calendarGrid"></div>
+      <div class="selected-date-box" id="selectedDateBox"></div>
+    </div>
+  </section>
+
+  <section id="historial" class="panel">
+    <div class="section-head"><h2>📜 Historial</h2><span id="historyCount" class="badge confirmado">0 notas</span></div>
+    <div id="historyList"></div>
+  </section>
+
+  <section id="estadisticas" class="panel">
+    <div class="section-head"><h2>📊 Estadísticas</h2><button class="danger-btn" id="backupBtn">⬇️ Exportar respaldo</button></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-big">Hoy</div><div class="stat-row"><div class="stat-chip"><div class="stat-label">Pedidos</div><div class="stat-value" id="todayOrders">0</div></div><div class="stat-chip"><div class="stat-label">Vendido</div><div class="stat-value" id="todaySales">$0</div></div></div></div>
+      <div class="stat-card"><div class="stat-big">Semana</div><div class="stat-row"><div class="stat-chip"><div class="stat-label">Pedidos</div><div class="stat-value" id="weekOrders">0</div></div><div class="stat-chip"><div class="stat-label">Vendido</div><div class="stat-value" id="weekSales">$0</div></div></div></div>
+      <div class="stat-card"><div class="stat-big">Mes</div><div class="stat-row"><div class="stat-chip"><div class="stat-label">Pedidos</div><div class="stat-value" id="monthOrders">0</div></div><div class="stat-chip"><div class="stat-label">Vendido</div><div class="stat-value" id="monthSales">$0</div></div></div></div>
+    </div>
+  </section>
+</div>
+
+<div class="modal" id="noteModal"><div class="modal-card"><div id="modalContent"></div><button class="soft-btn" style="width:100%;margin-top:12px;" id="closeModalBtn">Cerrar</button></div></div>
+<div id="printArea" class="share-note-wrap"></div>
+
+<script>
+  const STORAGE_KEY='carousel_notas_ventas_v1';
+  const SUPABASE_URL='https://gscwcswtadeaelsbzwqr.supabase.co';
+  const SUPABASE_KEY='sb_publishable_dF_okyzlcnGFRR0ODoPuKA_xi8SDbQy';
+  const CLOUD_TABLE='carousel_notas_state';
+  const CLOUD_ID='main';
+
+  const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  let notes=[];
+  let nextNoteNumber=1;
+  let editingId=null;
+  let currentStatus='pendiente';
+  let currentCalendarDate=new Date();
+
+  const $=id=>document.getElementById(id);
+  const money=n=>'$'+(Number(n)||0).toFixed(2);
+  const localISO=d=>{const y=d.getFullYear();const m=String(d.getMonth()+1).padStart(2,'0');const day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`;};
+  let selectedDateISO=localISO(new Date());
+  const escapeHtml=str=>String(str||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
+  const dateLong=iso=>{
+    if(!iso) return 'Sin fecha';
+    const [y,m,d]=iso.split('-').map(Number);
+    return new Date(y,m-1,d).toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  };
+  const time12=t=>{
+    if(!t) return '';
+    const [h, m] = t.split(':').map(Number);
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    const h12 = h % 12 || 12;
+    return `${h12}:${String(m).padStart(2,'0')} ${ampm}`;
+  };
+  const dateLongFromTimestamp=ts=>{
+    const d=new Date(ts);
+    return d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  };
+
+  function supabaseErrorText(error){
+    if(!error) return 'Error desconocido';
+    if(typeof error === 'string') return error;
+    return error.message || error.details || error.hint || JSON.stringify(error);
+  }
+
+  async function save(){
+    localStorage.setItem(STORAGE_KEY,JSON.stringify({notes,nextNoteNumber}));
+
+    try{
+      const { error } = await supabaseClient
+        .from(CLOUD_TABLE)
+        .upsert({
+          id:CLOUD_ID,
+          notes,
+          next_note_number:nextNoteNumber,
+          updated_at:new Date().toISOString()
+        }, { onConflict:'id' });
+
+      if(error) throw error;
+    }catch(error){
+      const msg=supabaseErrorText(error);
+      console.error('Error guardando en Supabase:', msg, error);
+      alert('Se guardó en este dispositivo, pero no se pudo sincronizar con Supabase. Error: '+msg);
+    }
+  }
+
+  async function load(){
+    try{
+      const { data, error } = await supabaseClient
+        .from(CLOUD_TABLE)
+        .select('notes,next_note_number')
+        .eq('id',CLOUD_ID)
+        .maybeSingle();
+
+      if(error) throw error;
+
+      if(data){
+        notes=Array.isArray(data.notes)?data.notes:[];
+        nextNoteNumber=data.next_note_number||1;
+        localStorage.setItem(STORAGE_KEY,JSON.stringify({notes,nextNoteNumber}));
+        return;
+      }
+
+      const raw=localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        const localData=JSON.parse(raw);
+        notes=localData.notes||[];
+        nextNoteNumber=localData.nextNoteNumber||1;
+      }
+
+      await save();
+
+    }catch(e){
+      const msg=supabaseErrorText(e);
+      console.error('Error cargando Supabase:', msg, e);
+      const raw=localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        try{
+          const data=JSON.parse(raw);
+          notes=data.notes||[];
+          nextNoteNumber=data.nextNoteNumber||1;
+        }catch(err){
+          notes=[];
+          nextNoteNumber=1;
+        }
+      }
+      alert('No se pudo conectar a Supabase, se cargó el respaldo local. Error: '+msg);
+    }
+  }
+
+  function setTab(id){
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active-panel',p.id===id));
+    if(id==='pendientes') renderPending();
+    if(id==='historial') renderHistory();
+    if(id==='calendario') renderCalendar();
+    if(id==='estadisticas') renderStats();
+  }
+
+  function addProductRow(item={name:'',qty:1,price:''}){
+    const div=document.createElement('div');
+    div.className='product-row';
+    div.innerHTML=`
+      <input class="prod-name" type="text" placeholder="Producto" value="${escapeHtml(item.name)}" required>
+      <input class="prod-qty" type="number" min="1" step="1" inputmode="numeric" value="${item.qty||1}" required>
+      <input class="prod-price" type="number" min="0" step="any" inputmode="decimal" placeholder="$" value="${item.price!==''?item.price:''}" required>
+      <button type="button" class="remove-product">×</button>`;
+    $('productsContainer').appendChild(div);
+    div.querySelectorAll('input').forEach(i=>i.addEventListener('input',updateFormTotal));
+    div.querySelector('.remove-product').addEventListener('click',()=>{div.remove();if(!document.querySelector('.product-row'))addProductRow();updateFormTotal();});
+    updateFormTotal();
+  }
+
+  function updateFormTotal(){
+    let total=0;
+    document.querySelectorAll('.product-row').forEach(row=>{
+      const q=parseFloat(row.querySelector('.prod-qty').value)||0;
+      const p=parseFloat(row.querySelector('.prod-price').value)||0;
+      total+=q*p;
+    });
+    $('formTotal').textContent=total.toFixed(2);
+  }
+
+  function resetForm(){
+    editingId=null;currentStatus='pendiente';
+    $('formTitle').textContent='📝 Nueva nota';
+    $('noteForm').reset();
+    $('otherPlace').classList.add('hidden');
+    document.querySelectorAll('.status-option').forEach(o=>o.classList.toggle('active',o.dataset.status==='pendiente'));
+    $('productsContainer').innerHTML='';addProductRow();updateFormTotal();
+    const today=localISO(new Date());$('deliveryDate').value=today;
+  }
+
+  function collectForm(){
+    const place=$('deliveryPlace').value==='Otro'?$('otherPlace').value.trim():$('deliveryPlace').value;
+    const items=[];
+    document.querySelectorAll('.product-row').forEach(row=>{
+      const name=row.querySelector('.prod-name').value.trim();
+      const qty=parseInt(row.querySelector('.prod-qty').value)||0;
+      const price=parseFloat(row.querySelector('.prod-price').value)||0;
+      if(name&&qty>0)items.push({name,qty,price,subtotal:qty*price});
+    });
+    if(!items.length){alert('Agrega al menos un producto 💕');return null;}
+    if(!place){alert('Escribe el lugar de entrega 💕');return null;}
+    const total=items.reduce((s,i)=>s+i.subtotal,0);
+    return {
+      clientName:$('clientName').value.trim(),
+      clientPhone:$('clientPhone').value.replace(/\D/g,''),
+      deliveryDate:$('deliveryDate').value,
+      deliveryTime:$('deliveryTime').value,
+      deliveryPlace:place,
+      items,total,status:currentStatus
+    };
+  }
+
+  async function saveNote(e){
+    e.preventDefault();
+    const data=collectForm();if(!data)return;
+    if(!data.clientName||!data.deliveryDate||!data.deliveryTime){alert('Faltan datos importantes 💕');return;}
+    if(editingId){
+      const idx=notes.findIndex(n=>n.id===editingId);
+      if(idx>-1)notes[idx]={...notes[idx],...data,updatedAt:Date.now()};
+      alert('Nota actualizada ✨');
+    }else{
+      notes.unshift({id:Date.now(),noteNumber:nextNoteNumber++,createdAt:Date.now(),updatedAt:Date.now(),...data});
+      alert('Nota guardada ✨');
+    }
+    await save();resetForm();renderAll();setTab('pendientes');
+  }
+
+  function sortedNotes(list=notes){return [...list].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));}
+  function pendingNotes(){return sortedNotes(notes.filter(n=>n.status==='pendiente'||n.status==='confirmado'));}
+
+  function notesByCreationDate(list){
+    const groups={};
+    sortedNotes(list).forEach(n=>{
+      const d=new Date(n.createdAt);
+      const key=localISO(d);
+      if(!groups[key]) groups[key]=[];
+      groups[key].push(n);
+    });
+    return Object.keys(groups).sort((a,b)=>b.localeCompare(a)).map(date=>({date,items:groups[date]}));
+  }
+
+  async function copyNoteDetails(id){
+    const n=notes.find(x=>x.id===id);
+    if(!n) return;
+    let text = `🎠 Carousel Boutique - Nota #${n.noteNumber}\n`;
+    text += `👩 Cliente: ${n.clientName}\n`;
+    if(n.clientPhone) text += `📱 Teléfono: ${n.clientPhone}\n`;
+    text += `📅 Fecha de entrega: ${dateLong(n.deliveryDate)}\n`;
+    text += `⏰ Hora: ${time12(n.deliveryTime)}\n`;
+    text += `📍 Lugar: ${n.deliveryPlace}\n`;
+    text += `📌 Estado: ${n.status==='entregado'?'Entregado':n.status==='cancelado'?'Cancelado':n.status==='confirmado'?'Confirmado':'Pendiente'}\n`;
+    text += `\n🛍️ Productos:\n`;
+    n.items.forEach(i=>{
+      text += `   ${i.qty} x ${i.name} = ${money(i.subtotal)}\n`;
+    });
+    text += `\n💰 Total: ${money(n.total)}`;
+    try{
+      await navigator.clipboard.writeText(text);
+      alert('📋 Nota copiada al portapapeles');
+    }catch(err){
+      const ta=document.createElement('textarea');
+      ta.value=text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      alert('📋 Nota copiada al portapapeles');
+    }
+  }
+
+  function noteCard(n,context='history'){
+    return `<div class="note-card ${n.status}" data-id="${n.id}">
+      <div class="note-main" data-open="${n.id}">
+        <div class="note-top"><div><span class="note-number">Nota #${n.noteNumber}</span><div class="client-name">${escapeHtml(n.clientName)}</div></div><div class="note-total">${money(n.total)}</div></div>
+        <div class="note-meta">📱 ${escapeHtml(n.clientPhone||'Sin teléfono')}<br>📅 ${dateLong(n.deliveryDate)} · ${time12(n.deliveryTime)}<br>📍 ${escapeHtml(n.deliveryPlace)}</div>
+        <span class="badge ${n.status}">${n.status==='entregado'?'Entregado':n.status==='cancelado'?'Cancelado':n.status==='confirmado'?'Confirmado':'Pendiente'}</span>
+      </div>
+      <div class="details" id="details-${n.id}">${detailsHtml(n)}</div>
+      <div class="note-actions">
+        ${(n.status!=='entregado'&&n.status!=='cancelado')?`<button class="ok-btn mini-action" data-action="deliver" data-id="${n.id}">✅ Entregar</button>`:''}
+        <button class="soft-btn mini-action" data-action="edit" data-id="${n.id}">✏️ Editar</button>
+        <button class="mini-btn mini-action" data-action="print" data-id="${n.id}">🖨️ Imprimir</button>
+        <button class="soft-btn mini-action" data-action="share" data-id="${n.id}">📲 Compartir</button>
+        <button class="mini-btn mini-action" data-action="download" data-id="${n.id}">🖼️ Imagen</button>
+        ${(n.status!=='cancelado')?`<button class="danger-btn mini-action" data-action="cancel" data-id="${n.id}">🗑️ Cancelar</button>`:''}
+        <button class="mini-btn mini-action" data-action="copy" data-id="${n.id}" style="background:#e8e0f0;border-color:#b8a8c8;">📋 Copiar</button>
+      </div>
+    </div>`;
+  }
+
+  function detailsHtml(n){
+    return `<strong>Detalle de productos:</strong>
+      <table class="items-table"><thead><tr><th>Cant.</th><th>Producto</th><th class="right">Precio</th><th class="right">Total</th></tr></thead><tbody>
+      ${n.items.map(i=>`<tr><td>${i.qty}</td><td>${escapeHtml(i.name)}</td><td class="right">${money(i.price)}</td><td class="right">${money(i.subtotal)}</td></tr>`).join('')}
+      </tbody></table>
+      <div class="right"><strong>Total: ${money(n.total)}</strong></div>
+      <div class="note-meta">Creada: ${new Date(n.createdAt).toLocaleString('es-MX')}</div>`;
+  }
+
+  function bindNoteEvents(container=document){
+    container.querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>{
+      const d=$('details-'+el.dataset.open); if(d)d.classList.toggle('open');
+    });
+    container.querySelectorAll('.mini-action').forEach(btn=>btn.onclick=(e)=>{
+      e.stopPropagation();
+      const id=Number(btn.dataset.id), action=btn.dataset.action;
+      if(action==='deliver')markDelivered(id);
+      if(action==='cancel')cancelNote(id);
+      if(action==='edit')editNote(id);
+      if(action==='print')printNote(id);
+      if(action==='share')shareNoteImage(id);
+      if(action==='download')downloadNoteImage(id);
+      if(action==='copy')copyNoteDetails(id);
+    });
+  }
+
+  function renderPending(){
+    const list=pendingNotes();$('pendingCount').textContent=list.length+' pedido'+(list.length!==1?'s':'');
+    $('pendingList').innerHTML=list.length?list.map(n=>noteCard(n,'pending')).join(''):'<div class="empty">No tienes pedidos pendientes 🎀</div>';
+    bindNoteEvents($('pendingList'));
+  }
+
+  function renderHistory(){
+    $('historyCount').textContent=notes.length+' nota'+(notes.length!==1?'s':'');
+    const groups=notesByCreationDate(notes);
+    $('historyList').innerHTML=groups.length?groups.map(g=>{
+      const delivered=g.items.filter(n=>n.status==='entregado').length;
+      const total=g.items.filter(n=>n.status!=='cancelado').reduce((s,n)=>s+n.total,0);
+      const dateLabel=dateLongFromTimestamp(g.items[0].createdAt);
+      return `<div class="date-group"><div class="date-title"><span>📅 ${dateLabel}</span><span class="day-summary">${delivered} entregados · ${money(total)}</span></div>${g.items.map(n=>noteCard(n,'history')).join('')}</div>`;
+    }).join(''):'<div class="empty">Aún no hay notas en historial 🌸</div>';
+    bindNoteEvents($('historyList'));
+  }
+
+  async function markDelivered(id){
+    const n=notes.find(x=>x.id===id); if(!n)return;
+    if(confirm(`¿Marcar como entregada la nota #${n.noteNumber}?`)){n.status='entregado';n.updatedAt=Date.now();await save();renderAll();}
+  }
+  async function cancelNote(id){
+    const n=notes.find(x=>x.id===id); if(!n)return;
+    if(confirm(`¿Cancelar la nota #${n.noteNumber}? Se quitará de pendientes, pero quedará en historial.`)){n.status='cancelado';n.updatedAt=Date.now();await save();renderAll();}
+  }
+  function editNote(id){
+    const n=notes.find(x=>x.id===id); if(!n)return;
+    editingId=id;currentStatus=(n.status==='confirmado')?'confirmado':'pendiente';
+    $('formTitle').textContent=`✏️ Editando nota #${n.noteNumber}`;
+    $('clientName').value=n.clientName;$('clientPhone').value=n.clientPhone||'';$('deliveryDate').value=n.deliveryDate;$('deliveryTime').value=n.deliveryTime;
+    const opts=[...$('deliveryPlace').options].map(o=>o.value);
+    if(opts.includes(n.deliveryPlace)){$('deliveryPlace').value=n.deliveryPlace;$('otherPlace').classList.add('hidden');$('otherPlace').value='';}
+    else{$('deliveryPlace').value='Otro';$('otherPlace').classList.remove('hidden');$('otherPlace').value=n.deliveryPlace;}
+    document.querySelectorAll('.status-option').forEach(o=>o.classList.toggle('active',o.dataset.status===currentStatus));
+    $('productsContainer').innerHTML='';n.items.forEach(i=>addProductRow({name:i.name,qty:i.qty,price:i.price}));updateFormTotal();setTab('nueva');window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  function renderCalendar(){
+    const y=currentCalendarDate.getFullYear(), m=currentCalendarDate.getMonth();
+    $('calendarTitle').textContent=new Date(y,m,1).toLocaleDateString('es-MX',{month:'long',year:'numeric'});
+    const first=new Date(y,m,1);
+    const start=new Date(y,m,1-first.getDay());
+    let html='';
+    ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'].forEach(d=>html+=`<div class="weekday">${d}</div>`);
+
+    for(let i=0;i<42;i++){
+      const d=new Date(start);
+      d.setDate(start.getDate()+i);
+      const iso=localISO(d);
+      const dayNotes=notes.filter(n=>n.deliveryDate===iso && n.status!=='cancelado');
+      const total=dayNotes.reduce((s,n)=>s+n.total,0);
+      const today=iso===localISO(new Date());
+      const selected=iso===selectedDateISO;
+      let classes='day-cell';
+      if(d.getMonth()!==m) classes+=' other';
+      if(today) classes+=' today';
+      if(selected) classes+=' selected';
+      html+=`<div class="${classes}" data-date="${iso}">
+        <div class="day-num">${d.getDate()}</div>
+        ${dayNotes.length?`<span class="day-count">${dayNotes.length} pedido${dayNotes.length!==1?'s':''}</span><span class="day-money">${money(total)}</span>`:''}
+      </div>`;
+    }
+    $('calendarGrid').innerHTML=html;
+
+    document.querySelectorAll('.day-cell').forEach(cell=>{
+      cell.addEventListener('click', function(){
+        const date=this.dataset.date;
+        if(date){
+          selectedDateISO=date;
+          renderSelectedDate();
+          document.querySelectorAll('.day-cell').forEach(el=>el.classList.remove('selected'));
+          this.classList.add('selected');
+        }
+      });
+    });
+
+    renderSelectedDate();
+  }
+
+  function renderSelectedDate(){
+    const list=sortedNotes(notes.filter(n=>n.deliveryDate===selectedDateISO && n.status!=='cancelado'));
+    const total=list.reduce((s,n)=>s+n.total,0);
+    const delivered=list.filter(n=>n.status==='entregado').length;
+    const box=$('selectedDateBox');
+    box.innerHTML=`
+      <div class="date-title">
+        <span>${dateLong(selectedDateISO)}</span>
+        <span class="day-summary">${delivered} entregados · ${money(total)}</span>
+      </div>
+      ${list.length?list.map(n=>noteCard(n,'calendar')).join(''):'<div class="empty">No hay entregas este día 🌷</div>'}
+    `;
+    bindNoteEvents(box);
+  }
+
+  function prettyNoteHtml(n){
+    return `<div class="pretty-note" id="prettyNote-${n.id}">
+      <div class="pn-brand">Carousel Boutique</div>
+      <div class="pn-sub">Nota de pedido · Hecho con amor 🎀</div>
+      <div class="pn-ribbon"><span class="pn-number">Nota #${n.noteNumber}</span></div>
+      <div class="pn-section">
+        <div class="pn-row"><span class="pn-label">Clientita:</span><span>${escapeHtml(n.clientName)}</span></div>
+        <div class="pn-row"><span class="pn-label">Teléfono:</span><span>${escapeHtml(n.clientPhone||'Sin teléfono')}</span></div>
+        <div class="pn-row"><span class="pn-label">Estado:</span><span>${n.status==='entregado'?'Entregado ✅':n.status==='cancelado'?'Cancelado':n.status==='confirmado'?'Confirmado 💙':'Pendiente 💛'}</span></div>
+      </div>
+      <div class="pn-section">
+        <div class="pn-row"><span class="pn-label">Entrega:</span><span>${dateLong(n.deliveryDate)} · ${time12(n.deliveryTime)}</span></div>
+        <div class="pn-row"><span class="pn-label">Lugar:</span><span>${escapeHtml(n.deliveryPlace)}</span></div>
+      </div>
+      <div class="pn-section">
+        <span class="pn-label">Productos:</span>
+        <table><thead><tr><th>Cant.</th><th>Producto</th><th class="pn-right">Precio</th><th class="pn-right">Total</th></tr></thead><tbody>
+        ${n.items.map(i=>`<tr><td>${i.qty}</td><td>${escapeHtml(i.name)}</td><td class="pn-right">${money(i.price)}</td><td class="pn-right">${money(i.subtotal)}</td></tr>`).join('')}
+        </tbody></table>
+        <div class="pn-total">Total: ${money(n.total)}</div>
+      </div>
+      <div class="pn-footer">Gracias por tu compra 🌸<br>Carousel Boutique 🎠</div>
+    </div>`;
+  }
+
+  function compactTicketHtml(n){
+    return `<div class="compact-ticket">
+      <div class="ct-center ct-brand">🎠 CAROUSEL BOUTIQUE</div>
+      <div class="ct-center ct-note">NOTA #${n.noteNumber}</div>
+      <div class="ct-line"></div>
+      <div class="ct-row"><strong>Cliente:</strong> ${escapeHtml(n.clientName)}</div>
+      <div class="ct-row"><strong>Tel:</strong> ${escapeHtml(n.clientPhone||'Sin teléfono')}</div>
+      <div class="ct-row"><strong>Entrega:</strong> ${dateLong(n.deliveryDate)} · ${time12(n.deliveryTime)}</div>
+      <div class="ct-row"><strong>Lugar:</strong> ${escapeHtml(n.deliveryPlace)}</div>
+      <div class="ct-line"></div>
+      <table class="ct-products">
+        <thead><tr><th>Cant</th><th>Producto</th><th class="num">P.Unit</th><th class="num">Total</th></tr></thead>
+        <tbody>
+          ${n.items.map(i=>`<tr><td>${i.qty}</td><td>${escapeHtml(i.name)}</td><td class="num">${money(i.price)}</td><td class="num">${money(i.subtotal)}</td></tr>`).join('')}
+        </tbody>
+      </table>
+      <div class="ct-total">TOTAL: ${money(n.total)}</div>
+      <div class="ct-row ct-muted"><strong>Estado:</strong> ${n.status==='entregado'?'ENTREGADO':n.status==='cancelado'?'CANCELADO':n.status==='confirmado'?'CONFIRMADO':'PENDIENTE'}</div>
+      <div class="ct-line"></div>
+      <div class="ct-footer">Gracias por tu compra 🎀</div>
+    </div>`;
+  }
+
+  function renderPrettyNote(n){
+    $('printArea').innerHTML=prettyNoteHtml(n);
+    return $('printArea').querySelector('.pretty-note');
+  }
+
+  function renderCompactTicket(n){
+    $('printArea').innerHTML=compactTicketHtml(n);
+    return $('printArea').querySelector('.compact-ticket');
+  }
+
+  function printNote(id){
+    const n=notes.find(x=>x.id===id); if(!n)return;
+    renderCompactTicket(n);
+    document.body.classList.add('printing-note');
+    setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove('printing-note'),600);},120);
+  }
+
+  async function noteToBlob(n){
+    const el=renderPrettyNote(n);
+    if(typeof html2canvas==='undefined') throw new Error('No se pudo cargar el generador de imagen. Revisa tu internet y vuelve a intentar.');
+    const canvas=await html2canvas(el,{backgroundColor:'#fffdf8',scale:2,useCORS:true});
+    return new Promise(resolve=>canvas.toBlob(resolve,'image/png',1));
+  }
+
+  async function downloadNoteImage(id){
+    const n=notes.find(x=>x.id===id); if(!n)return;
+    try{
+      const blob=await noteToBlob(n);
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);
+      a.download=`nota-carousel-${n.noteNumber}.png`;
+      document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href),1200);
+    }catch(err){alert(err.message||'No se pudo crear la imagen 💕');}
+  }
+
+  async function shareNoteImage(id){
+    const n=notes.find(x=>x.id===id); if(!n)return;
+    try{
+      const blob=await noteToBlob(n);
+      const file=new File([blob],`nota-carousel-${n.noteNumber}.png`,{type:'image/png'});
+      if(navigator.canShare && navigator.canShare({files:[file]})){
+        await navigator.share({title:`Nota #${n.noteNumber} Carousel Boutique`,text:`Nota #${n.noteNumber} - ${n.clientName} - Total ${money(n.total)}`,files:[file]});
+      }else if(navigator.share){
+        await navigator.share({title:`Nota #${n.noteNumber} Carousel Boutique`,text:`Nota #${n.noteNumber}\nClientita: ${n.clientName}\nTotal: ${money(n.total)}\nEntrega: ${dateLong(n.deliveryDate)} ${time12(n.deliveryTime)}\nLugar: ${n.deliveryPlace}`});
+      }else{
+        await downloadNoteImage(id);
+        alert('Tu navegador no permite compartir directo, pero ya se descargó la imagen 💕');
+      }
+    }catch(err){
+      if(err.name!=='AbortError') alert(err.message||'No se pudo compartir la nota 💕');
+    }
+  }
+
+  function renderStats(){
+    const now=new Date(); const todayISO=localISO(now);
+    const startWeek=new Date(now); startWeek.setDate(now.getDate()-6); startWeek.setHours(0,0,0,0);
+    const startMonth=new Date(now.getFullYear(),now.getMonth(),1);
+    const valid=notes.filter(n=>n.status!=='cancelado');
+    const byRange=(fn)=>valid.filter(fn);
+    const today=byRange(n=>n.deliveryDate===todayISO);
+    const week=byRange(n=>new Date(n.deliveryDate+'T00:00:00')>=startWeek);
+    const month=byRange(n=>new Date(n.deliveryDate+'T00:00:00')>=startMonth);
+    $('todayOrders').textContent=today.length;$('todaySales').textContent=money(today.reduce((s,n)=>s+n.total,0));
+    $('weekOrders').textContent=week.length;$('weekSales').textContent=money(week.reduce((s,n)=>s+n.total,0));
+    $('monthOrders').textContent=month.length;$('monthSales').textContent=money(month.reduce((s,n)=>s+n.total,0));
+  }
+
+  function renderAll(){renderPending();renderHistory();renderCalendar();renderStats();}
+  function exportBackup(){
+    const blob=new Blob([JSON.stringify({notes,nextNoteNumber},null,2)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='respaldo-notas-carousel.json';a.click();URL.revokeObjectURL(a.href);
+  }
+
+  document.addEventListener('DOMContentLoaded',async ()=>{
+    await load(); resetForm(); renderAll();
+    document.querySelectorAll('.tab-btn').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+    $('noteForm').addEventListener('submit',saveNote);
+    $('resetFormBtn').onclick=resetForm;
+    $('addProductBtn').onclick=()=>addProductRow();
+    $('deliveryPlace').onchange=()=>$('otherPlace').classList.toggle('hidden',$('deliveryPlace').value!=='Otro');
+    $('clientPhone').addEventListener('input',e=>e.target.value=e.target.value.replace(/\D/g,''));
+    document.querySelectorAll('.status-option').forEach(o=>o.onclick=()=>{currentStatus=o.dataset.status;document.querySelectorAll('.status-option').forEach(x=>x.classList.toggle('active',x===o));});
+    $('prevMonthBtn').onclick=()=>{currentCalendarDate.setMonth(currentCalendarDate.getMonth()-1);renderCalendar();};
+    $('nextMonthBtn').onclick=()=>{currentCalendarDate.setMonth(currentCalendarDate.getMonth()+1);renderCalendar();};
+    $('backupBtn').onclick=exportBackup;
+    $('closeModalBtn').onclick=()=>$('noteModal').classList.remove('show');
+  });
+</script>
+</body>
+</html>
